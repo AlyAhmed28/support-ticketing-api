@@ -1,0 +1,34 @@
+# ---- Build output ----
+target/
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---- IDE ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Logs ----
+*.log
+logs/
+
+# ---- Secrets ----
+# Never commit real credentials. The committed application.yml contains only
+# development defaults, and every one of them is overridable by an environment
+# variable in a real deployment.
+.env
+.env.local
+*.pem
+*.key
+application-local.yml
