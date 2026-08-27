@@ -1,0 +1,24 @@
+# Everything here is excluded from the build context sent to the Docker daemon.
+# Keeping it small makes builds faster and prevents local secrets or a stale
+# target/ directory from being baked into an image.
+
+target/
+.mvn/
+mvnw
+mvnw.cmd
+
+.git/
+.gitignore
+
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+*.md
+!README.md
+
+.env
+*.log

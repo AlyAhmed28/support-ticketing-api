@@ -1,0 +1,73 @@
+# =============================================================================
+# One command to run the whole system:  docker compose up --build
+#
+# Starts MySQL and the API, waits for the database to be genuinely ready before
+# starting the application, and seeds one account per role.
+# =============================================================================
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: ticketing-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: support_ticketing
+      MYSQL_USER: ticketing
+      MYSQL_PASSWORD: ticketingpass
+    ports:
+      # Exposed so a GUI client on the host can inspect the data. Remove this
+      # line to keep the database reachable only from inside the compose network.
+      - "3307:3306"
+    volumes:
+      # A named volume, so the data survives `docker compose down`.
+      # `docker compose down -v` deletes it deliberately.
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # MySQL accepts TCP connections seconds before it can actually serve
+      # queries. Polling with mysqladmin is what distinguishes "port is open"
+      # from "database is ready", and is why the API does not start too early.
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ticketing-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ticketing-api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        # Not merely "started" — wait until the healthcheck above passes.
+        # Without this the API starts first, fails to connect, and exits.
+        condition: service_healthy
+    environment:
+      # 'mysql' is the service name above; Docker's internal DNS resolves it to
+      # the container's address on the shared network. This is why the API does
+      # not need to know an IP.
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: support_ticketing
+      DB_USERNAME: ticketing
+      DB_PASSWORD: ticketingpass
+      APP_JWT_SECRET: ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTEyMzQ1Njc4
+      APP_JWT_EXPIRATION_MILLIS: 86400000
+      APP_SEED_DEMO_DATA: "true"
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    networks:
+      - ticketing-network
+
+volumes:
+  mysql-data:
+
+networks:
+  ticketing-network:
+    driver: bridge
